@@ -56,9 +56,27 @@ const TAB_TO_PATH: Record<TabType, string> = {
   profile: '/profile',
 };
 
+const RAW_BASE = import.meta.env.BASE_URL || '/';
+const BASE_PREFIX = RAW_BASE === '/' ? '' : RAW_BASE.replace(/\/+$/, '');
+const ADMIN_PANEL_URL = `${BASE_PREFIX}/admin.html`;
+
 function normalizePath(raw: string): string {
   const clean = raw.split('?')[0].split('#')[0].replace(/\/+$/, '');
   return clean === '' ? '/' : clean;
+}
+
+function stripBase(rawPathname: string): string {
+  let p = rawPathname || '/';
+  if (BASE_PREFIX && p.toLowerCase().startsWith(BASE_PREFIX.toLowerCase())) {
+    p = p.slice(BASE_PREFIX.length) || '/';
+  }
+  return normalizePath(p);
+}
+
+function withBase(appPath: string): string {
+  const norm = normalizePath(appPath);
+  if (!BASE_PREFIX) return norm;
+  return norm === '/' ? `${BASE_PREFIX}/` : `${BASE_PREFIX}${norm}`;
 }
 // Fully updated Live Sync Firebase integration for Amar Store with Web SDK support
 export default function App() {
@@ -192,7 +210,7 @@ export default function App() {
       if (isHashAdmin) {
         if (user.isLoggedIn && isUserAdmin(user.email)) {
           // Open real full admin panel!
-          window.location.href = '/admin.html';
+          window.location.href = ADMIN_PANEL_URL;
         } else {
           // Normal visitor, hacker, or non-admin user
           // Never display any admin login form or portal!
@@ -324,14 +342,14 @@ export default function App() {
   useEffect(() => { isLoggedInRef.current = user.isLoggedIn; }, [user.isLoggedIn]);
 
   const syncStateWithPath = useCallback((rawPath: string, historyState?: any) => {
-    const path = normalizePath(rawPath);
+    const path = stripBase(rawPath);
     const lower = path.toLowerCase();
     const loggedIn = isLoggedInRef.current;
 
     // লগইন না থাকলে /orders, /profile, /wallet কাজ করবে না -> হোমে (/) নিয়ে আসবে
     if ((lower === '/orders' || lower === '/profile' || lower === '/wallet') && !loggedIn) {
-      if (normalizePath(window.location.pathname) !== '/') {
-        window.history.replaceState({ path: '/' }, '', '/');
+      if (stripBase(window.location.pathname) !== '/') {
+        window.history.replaceState({ path: '/' }, '', withBase('/'));
       }
       setSelectedProduct(null);
       setIsAddMoneyOpen(false);
@@ -357,7 +375,7 @@ export default function App() {
         }
       }
       // সরাসরি ব্রাউজারে /product বা /products লিখলে হোমে (/) নিয়ে আসবে
-      window.history.replaceState({ path: '/' }, '', '/');
+      window.history.replaceState({ path: '/' }, '', withBase('/'));
       setSelectedProduct(null);
       setIsAddMoneyOpen(false);
       setActiveTab('home');
@@ -372,7 +390,7 @@ export default function App() {
     else if (lower === '/profile') setActiveTab('profile');
     else {
       if (lower !== '/' && !lower.startsWith('/admin')) {
-        window.history.replaceState({ path: '/' }, '', '/');
+        window.history.replaceState({ path: '/' }, '', withBase('/'));
       }
       setActiveTab('home');
     }
@@ -383,17 +401,18 @@ export default function App() {
     const lower = target.toLowerCase();
 
     if ((lower === '/orders' || lower === '/profile' || lower === '/wallet') && !isLoggedInRef.current) {
-      if (normalizePath(window.location.pathname) !== '/') {
-        window.history.replaceState({ path: '/' }, '', '/');
+      if (stripBase(window.location.pathname) !== '/') {
+        window.history.replaceState({ path: '/' }, '', withBase('/'));
       }
       syncStateWithPath('/');
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
 
-    if (normalizePath(window.location.pathname) !== target) {
-      if (options?.replace) window.history.replaceState({ path: target }, '', target);
-      else window.history.pushState({ path: target }, '', target);
+    if (stripBase(window.location.pathname) !== target) {
+      const fullUrl = withBase(target);
+      if (options?.replace) window.history.replaceState({ path: target }, '', fullUrl);
+      else window.history.pushState({ path: target }, '', fullUrl);
     }
 
     syncStateWithPath(target);
@@ -401,9 +420,9 @@ export default function App() {
   }, [syncStateWithPath]);
 
   useEffect(() => {
-    const initialLower = normalizePath(window.location.pathname).toLowerCase();
+    const initialLower = stripBase(window.location.pathname).toLowerCase();
     if (initialLower === '/product' || initialLower === '/products') {
-      window.history.replaceState({ path: '/' }, '', '/');
+      window.history.replaceState({ path: '/' }, '', withBase('/'));
       syncStateWithPath('/');
     } else {
       syncStateWithPath(window.location.pathname);
@@ -422,13 +441,13 @@ export default function App() {
     setIsAddMoneyOpen(false);
     setSelectedProduct(prod);
     try {
-      window.history.pushState({ path: '/product', productName: prod.name }, '', '/product');
+      window.history.pushState({ path: '/product', productName: prod.name }, '', withBase('/product'));
     } catch {}
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleBackFromProduct = () => {
-    if (window.history.length > 1 && normalizePath(window.location.pathname).toLowerCase() === '/product') {
+    if (window.history.length > 1 && stripBase(window.location.pathname).toLowerCase() === '/product') {
       window.history.back();
     } else {
       navigateTo('/', { replace: true });
@@ -440,7 +459,7 @@ export default function App() {
   };
 
   const handleBackFromAddMoney = () => {
-    if (window.history.length > 1 && normalizePath(window.location.pathname).toLowerCase() === '/wallet') {
+    if (window.history.length > 1 && stripBase(window.location.pathname).toLowerCase() === '/wallet') {
       window.history.back();
     } else {
       navigateTo('/', { replace: true });
@@ -472,7 +491,7 @@ export default function App() {
     if (isUserAdmin(loggedInUser.email)) {
       showToast(`স্বাগতম অ্যাডমিন (${loggedInUser.name})! আপনার অ্যাডমিন এক্সেস সক্রিয় করা হয়েছে।`);
       if (window.location.hash.includes('admin') || window.location.pathname.includes('/admin')) {
-        window.location.href = '/admin.html';
+        window.location.href = ADMIN_PANEL_URL;
       }
     } else {
       showToast(`স্বাগতম, ${loggedInUser.name}! সফলভাবে লগইন হয়েছে।`);
@@ -487,7 +506,7 @@ export default function App() {
     setOrders([]);
     setIsAdminOpen(false);
     sessionStorage.removeItem('amar_store_admin_auth');
-    const currentPath = normalizePath(window.location.pathname).toLowerCase();
+    const currentPath = stripBase(window.location.pathname).toLowerCase();
     if (currentPath === '/orders' || currentPath === '/profile' || currentPath === '/wallet') {
       navigateTo('/', { replace: true });
     } else if (window.location.hash.includes('admin')) {
@@ -537,7 +556,7 @@ export default function App() {
           onOpenFixModal={() => setIsFixModalOpen(true)}
           onOpenAuthModal={handleOpenAuthModal}
           onOpenAdmin={() => {
-            window.location.href = '/admin.html';
+            window.location.href = ADMIN_PANEL_URL;
           }}
           user={user}
           deviceMode={deviceMode}
@@ -802,7 +821,7 @@ export default function App() {
               onLogout={handleLogout}
               onNavigateTab={(tab) => handleTabChange(tab)}
               onOpenAdmin={() => {
-                window.location.href = '/admin.html';
+                window.location.href = ADMIN_PANEL_URL;
               }}
             />
           )}

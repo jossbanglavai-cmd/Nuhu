@@ -39,10 +39,10 @@
         var user = localStorage.getItem('amar_store_user_profile');
         var email = user ? (JSON.parse(user).email || '') : '';
         if (!email || email.trim().toLowerCase() !== 'trxrafiff@gmail.com') {
-          window.location.replace('/');
+          window.location.replace('./');
         }
       } catch (e) {
-        window.location.replace('/');
+        window.location.replace('./');
       }
     })();
   </script>
@@ -75,7 +75,7 @@
             <input type="file" accept="image/*" class="hidden" onchange="uploadImageTool(this)">
           </label>
         </div>
-        <a href="/" target="_blank" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-4 py-2.5 rounded-xl text-sm font-semibold border border-slate-700 flex items-center gap-2 transition">
+        <a href="./" target="_blank" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-4 py-2.5 rounded-xl text-sm font-semibold border border-slate-700 flex items-center gap-2 transition">
           <i class="fa-solid fa-external-link"></i> মেইন ওয়েবসাইট
         </a>
         <button onclick="logoutAdmin()" class="bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 transition cursor-pointer">
@@ -841,7 +841,7 @@
             initializeAdminData();
           }
         } else {
-          window.location.replace('/');
+          window.location.replace('./');
         }
       });
     }
@@ -849,7 +849,7 @@
     function logoutAdmin() {
       firebase.auth().signOut();
       localStorage.removeItem('amar_store_admin_authenticated');
-      window.location.replace('/');
+      window.location.replace('./');
     }
 
     // IMAGE UPLOADER TOOL (ImgBB API)
