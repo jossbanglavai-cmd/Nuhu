@@ -233,16 +233,16 @@ export default function App() {
 
   // Load live data
   useEffect(() => {
-    // One-time cache reset to wipe old demo cache for all users
-    const versionKey = 'amar_store_cache_reset_v4';
-    if (localStorage.getItem(versionKey) !== 'true') {
-      localStorage.removeItem('amar_store_live_categories');
-      localStorage.removeItem('amar_store_live_settings');
-      localStorage.removeItem('amar_store_user_reviews');
-      localStorage.setItem(versionKey, 'true');
-      window.location.reload();
-      return;
-    }
+    // One-time cache reset to wipe old demo cache without forcing a reload loop
+    try {
+      const versionKey = 'amar_store_cache_reset_v4';
+      if (localStorage.getItem(versionKey) !== 'true') {
+        localStorage.removeItem('amar_store_live_categories');
+        localStorage.removeItem('amar_store_live_settings');
+        localStorage.removeItem('amar_store_user_reviews');
+        localStorage.setItem(versionKey, 'true');
+      }
+    } catch {}
 
     async function loadData() {
       try {
@@ -367,7 +367,7 @@ export default function App() {
     if (lower === '/product' || lower === '/products') {
       const clickedName = historyState?.productName;
       if (lower === '/product' && clickedName) {
-        const found = categoriesRef.current.flatMap((c) => c.products).find((p) => p.name === clickedName);
+        const found = categoriesRef.current.flatMap((c) => Array.isArray(c?.products) ? c.products : []).find((p) => p.name === clickedName);
         if (found) {
           setIsAddMoneyOpen(false);
           setSelectedProduct(found);
@@ -516,11 +516,12 @@ export default function App() {
   };
 
   // Filtered categories and products
-  const filteredCategories = categories.map(cat => {
-    const prods = cat.products.filter(p => {
+  const filteredCategories = (Array.isArray(categories) ? categories : []).map(cat => {
+    const safeProducts = Array.isArray(cat?.products) ? cat.products : [];
+    const prods = safeProducts.filter(p => {
       const matchesSearch = searchQuery === '' || 
-        p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (p.description && p.description.toLowerCase().includes(searchQuery.toLowerCase()));
+        (p?.name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (p?.description && p.description.toLowerCase().includes(searchQuery.toLowerCase()));
       return matchesSearch;
     });
     return { ...cat, products: prods };
@@ -603,7 +604,7 @@ export default function App() {
               onViewReviews={() => navigateTo('/reviews')}
               onSelectRelatedProduct={handleSelectProduct}
               relatedProducts={categories
-                .flatMap(c => c.products)
+                .flatMap(c => Array.isArray(c?.products) ? c.products : [])
                 .filter(p => p.name !== selectedProduct.name)}
               onOpenAddMoney={handleOpenAddMoney}
             />
@@ -801,7 +802,7 @@ export default function App() {
               reviews={reviews}
               onAddReview={handleAddReview}
               onBackToHome={() => navigateTo('/')}
-              productNames={Array.from(new Set(categories.flatMap(c => c.products.map(p => p.name))))}
+              productNames={Array.from(new Set(categories.flatMap(c => (Array.isArray(c?.products) ? c.products : []).map(p => p.name))))}
               user={user}
               onOpenAuthModal={handleOpenAuthModal}
             />
